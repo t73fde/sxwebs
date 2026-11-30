@@ -33,31 +33,6 @@ const (
 	attrJS             // Escape JavaScript
 )
 
-// MakeSymbol creates a symbol to be used for HTML purposes.
-func MakeSymbol(s string) *sx.Symbol {
-	return sx.MakeSymbol(s)
-}
-
-// Names for special symbols.
-const (
-	nameCDATA         = "@C"
-	nameNoEscape      = "@H"
-	nameListSplice    = "@L"
-	nameInlineComment = "@@"
-	nameBlockComment  = "@@@"
-	nameDoctype       = "@@@@"
-)
-
-// Some often used symbols.
-var (
-	SymCDATA         = MakeSymbol(nameCDATA)
-	SymNoEscape      = MakeSymbol(nameNoEscape)
-	SymListSplice    = MakeSymbol(nameListSplice)
-	SymInlineComment = MakeSymbol(nameInlineComment)
-	SymBlockComment  = MakeSymbol(nameBlockComment)
-	SymDoctype       = MakeSymbol(nameDoctype)
-)
-
 // Generator is the object that allows to generate HTML.
 type Generator struct {
 	withNewline bool
@@ -182,12 +157,12 @@ func (enc *myEncoder) writeDoctype(elems *sx.Pair) {
 
 func (enc *myEncoder) writeTag(sym *sx.Symbol, elems *sx.Pair) {
 	tag := sym.GetValue()
-	if isIgnorableEmptyTag(tag) && ignoreEmptyStrings(elems) == nil {
+	if ignorableEmptyTag[tag] && ignoreEmptyStrings(elems) == nil {
 		return
 	}
-	withNewline := enc.gen.withNewline && isNewLineTag(tag)
+	withNewline := enc.gen.withNewline && newLineTag[tag]
 	tagName := sym.String()
-	if withNewline && (!enc.lastWasTag || isAlwaysNewLineTag(tag)) {
+	if withNewline && (!enc.lastWasTag || alwaysNewLineTag[tag]) {
 		enc.pr.printStrings("\n<", tagName)
 	} else {
 		enc.pr.printStrings("<", tagName)
@@ -211,13 +186,13 @@ func (enc *myEncoder) writeTag(sym *sx.Symbol, elems *sx.Pair) {
 	enc.lastWasTag = withNewline
 }
 
-func isIgnorableEmptyTag(tag string) bool {
-	// tags that can be ignored if empty
-	switch tag {
-	case "div", "span", "code", "kbd", "p", "samp":
-		return true
-	}
-	return false
+var ignorableEmptyTag = map[string]bool{
+	SymDIV.GetValue():  true,
+	SymSPAN.GetValue(): true,
+	SymCODE.GetValue(): true,
+	SymKBD.GetValue():  true,
+	SymP.GetValue():    true,
+	SymSAMP.GetValue(): true,
 }
 
 func ignoreEmptyStrings(elem *sx.Pair) *sx.Pair {
@@ -229,26 +204,48 @@ func ignoreEmptyStrings(elem *sx.Pair) *sx.Pair {
 	return nil
 }
 
-func isNewLineTag(tag string) bool {
-	switch tag {
-	case nameCDATA,
-		"head", "link", "meta", "title", "script", "body",
-		"article", "details", "div", "header", "footer", "form",
-		"main", "summary",
-		"h1", "h2", "h3", "h4", "h5", "h6",
-		"li", "ol", "ul", "dd", "dt", "dl",
-		"table", "thead", "tbody", "tr",
-		"section", "input":
-		return true
-	}
-	return false
+var newLineTag = map[string]bool{
+	nameCDATA:             true,
+	SymHead.GetValue():    true,
+	SymLink.GetValue():    true,
+	SymMeta.GetValue():    true,
+	SymTitle.GetValue():   true,
+	SymScript.GetValue():  true,
+	SymBody.GetValue():    true,
+	SymDIV.GetValue():     true,
+	SymARTICLE.GetValue(): true,
+	SymDETAILS.GetValue(): true,
+	SymHEADER.GetValue():  true,
+	SymFOOTER.GetValue():  true,
+	SymFORM.GetValue():    true,
+	SymMAIN.GetValue():    true,
+	SymSUMMRAY.GetValue(): true,
+	SymH1.GetValue():      true,
+	SymH2.GetValue():      true,
+	SymH3.GetValue():      true,
+	SymH4.GetValue():      true,
+	SymH5.GetValue():      true,
+	SymH6.GetValue():      true,
+	SymLI.GetValue():      true,
+	SymOL.GetValue():      true,
+	SymUL.GetValue():      true,
+	SymDD.GetValue():      true,
+	SymDT.GetValue():      true,
+	SymDL.GetValue():      true,
+	SymTABLE.GetValue():   true,
+	SymTHEAD.GetValue():   true,
+	SymTBODY.GetValue():   true,
+	SymTR.GetValue():      true,
+	SymSECTION.GetValue(): true,
+	SymINPUT.GetValue():   true,
 }
-func isAlwaysNewLineTag(tag string) bool {
-	switch tag {
-	case "head", "link", "meta", "title", "div":
-		return true
-	}
-	return false
+
+var alwaysNewLineTag = map[string]bool{
+	SymHead.GetValue():  true,
+	SymLink.GetValue():  true,
+	SymMeta.GetValue():  true,
+	SymTitle.GetValue(): true,
+	SymDIV.GetValue():   true,
 }
 
 func getAttributes(lst *sx.Pair) *sx.Pair {
